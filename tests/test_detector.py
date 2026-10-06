@@ -38,3 +38,26 @@ def test_thresholds():
 def test_text_scan_is_read_only():
     findings = inspect_text("pynput keyboardlistener", "test")
     assert score_findings(findings) >= 20
+
+
+def test_missing_process_metadata_is_handled():
+    report = analyze_process_record({
+        "pid": 4321,
+        "name": None,
+        "exe": None,
+        "cmdline": None,
+    })
+    assert report["name"] == ""
+    assert report["exe"] == ""
+    assert report["cmdline"] == ""
+    assert report["findings"] == []
+
+
+def test_string_command_line_is_not_split_into_characters():
+    report = analyze_process_record({
+        "pid": 4321,
+        "name": "python.exe",
+        "exe": "python.exe",
+        "cmdline": "python safe_script.py",
+    })
+    assert report["cmdline"] == "python safe_script.py"

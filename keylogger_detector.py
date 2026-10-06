@@ -106,7 +106,10 @@ def analyze_process_record(record: dict[str, Any]) -> dict[str, Any]:
     """Analyze a normalized process record; useful for tests and integrations."""
     name = str(record.get("name") or "")
     exe = str(record.get("exe") or "")
-    cmdline = " ".join(str(value) for value in record.get("cmdline", []))
+    raw_cmdline = record.get("cmdline") or []
+    cmdline = raw_cmdline if isinstance(raw_cmdline, str) else " ".join(
+        str(value) for value in raw_cmdline
+    )
     findings = inspect_text(" ".join((name, exe, cmdline)), "process")
     return {
         "pid": record.get("pid"),
