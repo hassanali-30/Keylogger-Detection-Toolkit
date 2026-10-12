@@ -106,10 +106,15 @@ def analyze_process_record(record: dict[str, Any]) -> dict[str, Any]:
     """Analyze a normalized process record; useful for tests and integrations."""
     name = str(record.get("name") or "")
     exe = str(record.get("exe") or "")
-    raw_cmdline = record.get("cmdline") or []
-    cmdline = raw_cmdline if isinstance(raw_cmdline, str) else " ".join(
-        str(value) for value in raw_cmdline
-    )
+    raw_cmdline = record.get("cmdline")
+    if raw_cmdline is None:
+        cmdline = ""
+    elif isinstance(raw_cmdline, str):
+        cmdline = raw_cmdline
+    elif isinstance(raw_cmdline, (list, tuple)):
+        cmdline = " ".join(str(value) for value in raw_cmdline)
+    else:
+        cmdline = str(raw_cmdline)
     findings = inspect_text(" ".join((name, exe, cmdline)), "process")
     return {
         "pid": record.get("pid"),

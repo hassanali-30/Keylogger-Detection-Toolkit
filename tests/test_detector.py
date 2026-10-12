@@ -61,3 +61,14 @@ def test_string_command_line_is_not_split_into_characters():
         "cmdline": "python safe_script.py",
     })
     assert report["cmdline"] == "python safe_script.py"
+
+
+def test_non_iterable_command_line_metadata_is_handled():
+    report = analyze_process_record({
+        "pid": 4321,
+        "name": "helper.exe",
+        "exe": "helper.exe",
+        "cmdline": 12345,
+    })
+    assert report["cmdline"] == "12345"
+    assert report["findings"] == []
