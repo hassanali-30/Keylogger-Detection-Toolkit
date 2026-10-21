@@ -1,6 +1,7 @@
 from keylogger_detector import (
     analyze_process_record,
     inspect_text,
+    redact_command_line,
     score_findings,
     verdict_for,
 )
@@ -72,3 +73,26 @@ def test_non_iterable_command_line_metadata_is_handled():
     })
     assert report["cmdline"] == "12345"
     assert report["findings"] == []
+
+
+def test_sensitive_command_line_arguments_are_redacted_after_analysis():
+    report = analyze_process_record({
+        "pid": 4321,
+        "name": "helper.exe",
+        "exe": "helper.exe",
+        "cmdline": [
+            "helper.exe", "--api-key", "keylogger secret", "--password=hunter2",
+        ],
+    })
+
+    assert report["cmdline"] == (
+        "helper.exe --api-key [REDACTED] --password=[REDACTED]"
+    )
+    assert "keylogger secret" not in report["cmdline"]
+    assert any("keylogger" in item["detail"] for item in report["findings"])
+
+
+def test_windows_style_sensitive_argument_is_redacted():
+    assert redact_command_line('client.exe /token:"secret value"') == (
+        "client.exe /token:[REDACTED]"
+    )

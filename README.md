@@ -10,6 +10,7 @@ A read-only, defensive Windows toolkit for identifying indicators commonly assoc
 ## Checks
 
 - Running-process names, executable paths, and command lines
+- Automatic redaction of common password, token, secret, and API-key arguments
 - Indicators such as `SetWindowsHookEx`, `GetAsyncKeyState`, `LowLevelKeyboardProc`, `pynput`, and `keylogger`
 - Unusual execution locations such as user startup, roaming AppData, temporary folders, and ProgramData
 - Windows `Run` and `RunOnce` persistence values

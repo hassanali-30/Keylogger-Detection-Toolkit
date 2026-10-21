@@ -50,6 +50,16 @@ PERSISTENCE_LOCATIONS = (
 CMDLINE_RE = re.compile(r"(?i)(setwindowshookex|getasynckeystate|getkeystate|"
                          r"lowlevelkeyboardproc|keyboardlistener|pynput|"
                          r"pyhook|keylogger|keylogging|inputcapture|win32api|win32gui|user32\.dll)")
+SENSITIVE_ARGUMENT_RE = re.compile(
+    r"(?ix)(?P<prefix>(?<![\w-])(?:--?|/)"
+    r"(?:api[-_]?key|client[-_]?secret|password|passwd|pwd|secret|token)"
+    r"(?:\s*[:=]\s*|\s+))(?P<value>\"[^\"]*\"|'[^']*'|\S+)"
+)
+SENSITIVE_OPTION_RE = re.compile(
+    r"(?i)^(?P<option>(?:--?|/)"
+    r"(?:api[-_]?key|client[-_]?secret|password|passwd|pwd|secret|token))"
+    r"(?:(?P<separator>[:=])(?P<value>.*))?$"
+)
 
 
 @dataclass
@@ -102,6 +112,36 @@ def inspect_text(text: str, source: str) -> list[Finding]:
     return findings
 
 
+def redact_command_line(value: str) -> str:
+    """Remove common credential argument values before reporting metadata."""
+    return SENSITIVE_ARGUMENT_RE.sub(
+        lambda match: match.group("prefix") + "[REDACTED]", value
+    )
+
+
+def redact_command_arguments(values: Iterable[Any]) -> str:
+    """Redact argv without losing boundaries around values containing spaces."""
+    redacted: list[str] = []
+    redact_next = False
+    for value in values:
+        item = str(value)
+        if redact_next:
+            redacted.append("[REDACTED]")
+            redact_next = False
+            continue
+        match = SENSITIVE_OPTION_RE.fullmatch(item)
+        if match and match.group("separator"):
+            redacted.append(
+                match.group("option") + match.group("separator") + "[REDACTED]"
+            )
+        elif match:
+            redacted.append(item)
+            redact_next = True
+        else:
+            redacted.append(redact_command_line(item))
+    return " ".join(redacted)
+
+
 def analyze_process_record(record: dict[str, Any]) -> dict[str, Any]:
     """Analyze a normalized process record; useful for tests and integrations."""
     name = str(record.get("name") or "")
@@ -109,18 +149,23 @@ def analyze_process_record(record: dict[str, Any]) -> dict[str, Any]:
     raw_cmdline = record.get("cmdline")
     if raw_cmdline is None:
         cmdline = ""
+        reported_cmdline = ""
     elif isinstance(raw_cmdline, str):
         cmdline = raw_cmdline
+        reported_cmdline = redact_command_line(cmdline)
     elif isinstance(raw_cmdline, (list, tuple)):
-        cmdline = " ".join(str(value) for value in raw_cmdline)
+        values = [str(value) for value in raw_cmdline]
+        cmdline = " ".join(values)
+        reported_cmdline = redact_command_arguments(values)
     else:
         cmdline = str(raw_cmdline)
+        reported_cmdline = redact_command_line(cmdline)
     findings = inspect_text(" ".join((name, exe, cmdline)), "process")
     return {
         "pid": record.get("pid"),
         "name": name,
         "exe": exe,
-        "cmdline": cmdline,
+        "cmdline": reported_cmdline,
         "findings": [asdict(item) for item in findings],
         "score": score_findings(findings),
     }
