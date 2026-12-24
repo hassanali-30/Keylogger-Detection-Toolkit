@@ -96,3 +96,12 @@ def test_windows_style_sensitive_argument_is_redacted():
     assert redact_command_line('client.exe /token:"secret value"') == (
         "client.exe /token:[REDACTED]"
     )
+
+
+def test_registry_command_redaction_hides_embedded_credentials():
+    from keylogger_detector import redact_command_line
+
+    command = r"C:\\ProgramData\\agent.exe --token=registry-secret"
+    reported = redact_command_line(command)
+    assert "registry-secret" not in reported
+    assert "[REDACTED]" in reported
