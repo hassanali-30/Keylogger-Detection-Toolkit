@@ -231,7 +231,7 @@ def read_windows_persistence() -> tuple[list[dict[str, Any]], str | None]:
                     entries.append({
                         "location": location,
                         "name": name,
-                        "command": str(value),
+                        "command": redact_command_line(str(value)),
                         "findings": [asdict(item) for item in findings],
                         "score": score_findings(findings),
                     })
