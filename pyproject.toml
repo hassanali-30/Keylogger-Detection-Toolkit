@@ -14,7 +14,7 @@ process = ["psutil>=5.9,<8"]
 test = ["pytest>=8,<9"]
 
 [project.scripts]
-keylogger-detector = "keylogger_detector:main"
+keylogger-detector-gui = "keylogger_gui:main"
 
 [tool.setuptools]
 py-modules = ["keylogger_detector"]
